@@ -1,0 +1,40 @@
+# Enrutamiento de modelos por agente, precios y presupuesto.
+# Precios en USD por millón de tokens (entrada, salida). Revisa la lista vigente en
+# https://platform.claude.com/docs/en/about-claude/pricing antes de confiar en los totales.
+precios:
+  claude-opus-5-5: [4.00, 20.00]
+  claude-sonnet-5-5: [2.00, 10.00]
+  claude-haiku-5-5: [0.10, 0.50]
+
+# Si el presupuesto no alcanza para el modelo asignado, se baja al siguiente de esta cadena.
+degradacion:
+  claude-opus-5-5: claude-sonnet-5-5
+  claude-sonnet-5-5: claude-haiku-5-5
+
+perfil_por_defecto: estandar
+presupuesto_usd_por_pregunta: 0.10
+
+# Latencia objetivo por llamada (ms). Superarla no falla la pregunta: queda registrada como aviso.
+slo_latencia_ms:
+  planificador: 8000
+  sql: 8000
+  validador: 4000
+  reportero: 8000
+
+perfiles:
+  # El planificador decide qué se calcula: es donde un modelo más capaz rinde más.
+  estandar:
+    planificador: {modelo: claude-opus-5-5, esfuerzo: medium, max_tokens: 4000}
+    sql: {modelo: claude-opus-5-5, esfuerzo: medium, max_tokens: 4000}
+    validador: {modelo: claude-haiku-5-5, esfuerzo: low, max_tokens: 2000}
+    reportero: {modelo: claude-sonnet-5-5, esfuerzo: low, max_tokens: 4000}
+  economico:
+    planificador: {modelo: claude-sonnet-5-5, esfuerzo: low, max_tokens: 4000}
+    sql: {modelo: claude-sonnet-5-5, esfuerzo: low, max_tokens: 4000}
+    validador: {modelo: claude-haiku-5-5, esfuerzo: low, max_tokens: 2000}
+    reportero: {modelo: claude-haiku-5-5, esfuerzo: low, max_tokens: 4000}
+  maximo:
+    planificador: {modelo: claude-opus-5-5, esfuerzo: high, max_tokens: 8000}
+    sql: {modelo: claude-opus-5-5, esfuerzo: high, max_tokens: 8000}
+    validador: {modelo: claude-sonnet-5-5, esfuerzo: medium, max_tokens: 4000}
+    reportero: {modelo: claude-opus-5-5, esfuerzo: medium, max_tokens: 8000}

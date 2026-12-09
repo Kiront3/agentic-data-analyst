@@ -1,0 +1,22 @@
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      ADA_LLM_MODE: ${ADA_LLM_MODE:-mock}
+      ADA_PROFILE: ${ADA_PROFILE:-}
+      ADA_BUDGET_USD: ${ADA_BUDGET_USD:-0}
+      ADA_API_TOKEN: ${ADA_API_TOKEN:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - datos:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  datos:

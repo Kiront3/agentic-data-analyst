@@ -1,0 +1,81 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  calidad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Lint y formato
+        run: ruff check . && ruff format --check .
+      - name: Análisis estático de seguridad
+        run: bandit -q -r analyst evals -ll
+      - name: Vulnerabilidades en dependencias
+        run: pip-audit --skip-editable
+      - name: Pruebas
+        run: pytest --cov=analyst --cov-report=term-missing --cov-fail-under=85
+
+  evaluacion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -e .
+      - run: analyst seed
+      - name: Exactitud, costo y latencia por perfil
+        run: python -m evals.run --perfiles economico,estandar,maximo --umbral 0.9 --salida resultados
+      - name: Resumen
+        if: always()
+        run: cat resultados/resultados.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evaluacion
+          path: resultados/
+
+  secretos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  imagen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t agentic-data-analyst:ci .
+      - name: Prueba de humo del contenedor
+        run: |
+          docker run -d --name ada -p 8000:8000 agentic-data-analyst:ci
+          for i in $(seq 1 30); do curl -fs localhost:8000/health && break || sleep 2; done
+          curl -fs -X POST localhost:8000/ask -H 'content-type: application/json' \
+            -d '{"pregunta": "¿Cuánto vendimos en marzo de 2026?"}' | grep -q '"tipo":"escalar"'
+      - uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: agentic-data-analyst:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"

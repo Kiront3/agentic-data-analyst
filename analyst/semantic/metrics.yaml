@@ -1,0 +1,114 @@
+# Capa semántica: la única fuente de verdad de cómo se calcula cada métrica.
+# Los agentes eligen métrica, dimensiones y filtros; el compilador escribe el SQL.
+bases:
+  ventas:
+    from: >-
+      pedidos p
+      JOIN pedido_lineas l ON l.pedido_id = p.pedido_id
+      JOIN productos pr ON pr.producto_id = l.producto_id
+      JOIN clientes c ON c.cliente_id = p.cliente_id
+    fecha: p.fecha
+    dimensiones:
+      mes: "CAST(date_trunc('month', p.fecha) AS DATE)"
+      region: p.region
+      canal: p.canal
+      categoria: pr.categoria
+      producto: pr.nombre
+      segmento: c.segmento
+  marketing:
+    from: gasto_marketing g
+    fecha: g.fecha
+    dimensiones:
+      mes: "CAST(date_trunc('month', g.fecha) AS DATE)"
+      canal_marketing: g.canal_marketing
+  stock:
+    from: >-
+      quiebres_stock q
+      JOIN productos pr ON pr.producto_id = q.producto_id
+    fecha: q.fecha
+    dimensiones:
+      mes: "CAST(date_trunc('month', q.fecha) AS DATE)"
+      region: q.region
+      categoria: pr.categoria
+      producto: pr.nombre
+
+metricas:
+  ventas_netas:
+    etiqueta: Ventas netas
+    base: ventas
+    expr: "SUM(l.cantidad * l.precio_unitario * (1 - l.descuento))"
+    where: "p.estatus = 'completada'"
+    aditiva: true
+    formato: moneda
+    sinonimos: [ventas netas, ventas, venta, ingresos, facturacion, vendimos, vendio, vendieron]
+  margen_bruto:
+    etiqueta: Margen bruto
+    base: ventas
+    expr: "SUM(l.cantidad * (l.precio_unitario * (1 - l.descuento) - pr.costo_unitario))"
+    where: "p.estatus = 'completada'"
+    aditiva: true
+    formato: moneda
+    sinonimos: [margen, margen bruto, utilidad bruta, ganancia]
+  pedidos:
+    etiqueta: Pedidos
+    base: ventas
+    expr: "COUNT(DISTINCT p.pedido_id)"
+    where: "p.estatus = 'completada'"
+    aditiva: false
+    formato: entero
+    sinonimos: [pedidos, ordenes, numero de pedidos, cuantos pedidos]
+  unidades:
+    etiqueta: Unidades vendidas
+    base: ventas
+    expr: "SUM(l.cantidad)"
+    where: "p.estatus = 'completada'"
+    aditiva: true
+    formato: entero
+    sinonimos: [unidades, piezas, articulos vendidos, mas vendidos, menos vendidos]
+  ticket_promedio:
+    etiqueta: Ticket promedio
+    base: ventas
+    expr: "SUM(l.cantidad * l.precio_unitario * (1 - l.descuento)) / COUNT(DISTINCT p.pedido_id)"
+    where: "p.estatus = 'completada'"
+    aditiva: false
+    formato: moneda
+    sinonimos: [ticket promedio, ticket medio, valor promedio del pedido, pedido promedio]
+  clientes_activos:
+    etiqueta: Clientes activos
+    base: ventas
+    expr: "COUNT(DISTINCT p.cliente_id)"
+    where: "p.estatus = 'completada'"
+    aditiva: false
+    formato: entero
+    sinonimos: [clientes activos, clientes que compraron, cuantos clientes, compradores]
+  tasa_cancelacion:
+    etiqueta: Tasa de cancelación
+    base: ventas
+    expr: "COUNT(DISTINCT CASE WHEN p.estatus = 'cancelada' THEN p.pedido_id END) * 1.0 / COUNT(DISTINCT p.pedido_id)"
+    where: ""
+    aditiva: false
+    formato: porcentaje
+    sinonimos: [tasa de cancelacion, cancelaciones, porcentaje de cancelacion, pedidos cancelados]
+  gasto_marketing:
+    etiqueta: Gasto en marketing
+    base: marketing
+    expr: "SUM(g.monto)"
+    where: ""
+    aditiva: true
+    formato: moneda
+    sinonimos: [gasto en marketing, gasto de marketing, inversion en marketing, publicidad, marketing]
+  dias_quiebre:
+    etiqueta: Días-producto en quiebre de stock
+    base: stock
+    expr: "COUNT(*)"
+    where: ""
+    aditiva: true
+    formato: entero
+    sinonimos: [quiebres de stock, quiebre de stock, quiebres, sin stock, desabasto, falta de inventario]
+
+valores:
+  region: [Norte, Centro, Occidente, Bajío, Sur]
+  canal: [tienda, en_linea, mayoreo]
+  categoria: [Electrónica, Hogar, Ropa, Deportes, Juguetes, Belleza]
+  segmento: [consumidor, pyme, corporativo]
+  canal_marketing: [paid_search, social, email, tv]
