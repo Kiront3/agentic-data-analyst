@@ -13,7 +13,8 @@ RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 10001 analyst && mkdir /data && chown analyst /data
 COPY --from=build /install /usr/local
 # después de copiar las dependencias: alguna arrastra un setuptools antiguo (CVE-2025-47273)
-RUN pip install --no-cache-dir --upgrade pip "setuptools>=78.1.1"
+RUN pip install --no-cache-dir --upgrade pip "setuptools>=78.1.1" \
+    && find / -xdev -name "setuptools-70.*" -print -prune -exec rm -rf {} +
 WORKDIR /app
 COPY config ./config
 COPY docs/datos ./docs/datos
