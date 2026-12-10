@@ -73,7 +73,7 @@ jobs:
           for i in $(seq 1 30); do curl -fs localhost:8000/health && break || sleep 2; done
           curl -fs -X POST localhost:8000/ask -H 'content-type: application/json' \
             -d '{"pregunta": "¿Cuánto vendimos en marzo de 2026?"}' | grep -q '"tipo":"escalar"'
-      - uses: aquasecurity/trivy-action@0.33.1
+      - uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: agentic-data-analyst:ci
           severity: CRITICAL,HIGH
