@@ -10,9 +10,10 @@ ENV PYTHONUNBUFFERED=1 MPLCONFIGDIR=/tmp/mpl ADA_DATA_DIR=/data \
     ADA_DOCS_DIR=/app/docs/datos ADA_MODELS_FILE=/app/config/models.yaml
 # parches de seguridad del sistema y de setuptools que la imagen base aún no trae
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir --upgrade pip setuptools \
     && useradd --create-home --uid 10001 analyst && mkdir /data && chown analyst /data
 COPY --from=build /install /usr/local
+# después de copiar las dependencias: alguna arrastra un setuptools antiguo (CVE-2025-47273)
+RUN pip install --no-cache-dir --upgrade pip "setuptools>=78.1.1"
 WORKDIR /app
 COPY config ./config
 COPY docs/datos ./docs/datos
