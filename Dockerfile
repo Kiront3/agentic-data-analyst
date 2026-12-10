@@ -8,7 +8,10 @@ RUN pip install --no-cache-dir --prefix=/install .
 FROM python:3.13-slim
 ENV PYTHONUNBUFFERED=1 MPLCONFIGDIR=/tmp/mpl ADA_DATA_DIR=/data \
     ADA_DOCS_DIR=/app/docs/datos ADA_MODELS_FILE=/app/config/models.yaml
-RUN useradd --create-home --uid 10001 analyst && mkdir /data && chown analyst /data
+# parches de seguridad del sistema y de setuptools que la imagen base aún no trae
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir --upgrade pip setuptools \
+    && useradd --create-home --uid 10001 analyst && mkdir /data && chown analyst /data
 COPY --from=build /install /usr/local
 WORKDIR /app
 COPY config ./config

@@ -19,6 +19,9 @@ dependencies = [
   "pydantic-settings>=2.16,<3",
   "matplotlib>=3.11,<4",
   "pyyaml>=6.0,<7",
+  # mínimos de seguridad para dependencias transitivas (CVE-2026-114613, CVE-2026-97687)
+  "msgpack>=1.2.3",
+  "urllib3>=2.8.0",
 ]
 
 [project.optional-dependencies]
