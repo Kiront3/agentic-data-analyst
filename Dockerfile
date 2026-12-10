@@ -14,7 +14,8 @@ RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
 COPY --from=build /install /usr/local
 # después de copiar las dependencias: alguna arrastra un setuptools antiguo (CVE-2025-47273)
 RUN pip install --no-cache-dir --upgrade pip "setuptools>=78.1.1" \
-    && find / -xdev -name "setuptools-70.*" -print -prune -exec rm -rf {} +
+    && for f in $(grep -rlsE "^Version: 70\.3\.0$" --include=METADATA --include=PKG-INFO /usr /opt /root /home); do \
+         echo "setuptools antiguo en: $f"; rm -rf "$(dirname "$f")"; done
 WORKDIR /app
 COPY config ./config
 COPY docs/datos ./docs/datos
